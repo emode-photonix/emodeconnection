@@ -93,6 +93,7 @@ FIELD_SINCE: dict[tuple[str, str], str] = {
     ("Bounds", "pml_thickness"): "1.0.9",
     ("MaterialProperties", "beta_3"): "1.0.8",
     ("MaterialProperties", "beta_4"): "1.0.8",
+    ("MaterialProperties", "r"): "1.0.9",
     ("MaterialSpec", "reference"): "1.0.8",
     ("Poling", "domain_lengths"): "1.0.7",
     ("PulseResponse", "absorbed_energy"): "1.0.8",
