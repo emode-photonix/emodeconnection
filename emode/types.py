@@ -352,6 +352,57 @@ class MaterialSpec(TaggedModel):
 _TYPE_REGISTRY["MaterialSpec"] = MaterialSpec
 _TYPE_REGISTRY["MaterialProperties"] = MaterialProperties
 
+# How each property of `MaterialReferences.references` is named when printed, in
+# the order printed. A property not named here prints under its own key, after these.
+_PROPERTY_LABELS = {
+    "n": "Refractive index",
+    "d": "Second-order nonlinear coefficients (d)",
+    "r": "Electro-optic coefficients (r)",
+    "n2": "Kerr nonlinear index (n2)",
+    "raman": "Raman response",
+    "tpa": "Two-photon absorption",
+    "beta_3": "Three-photon absorption",
+    "beta_4": "Four-photon absorption",
+    "bandgap": "Bandgap",
+    "free_carriers": "Free carriers",
+    "dn_dT": "Thermo-optic coefficient (dn/dT)",
+    "thermal_conductivity": "Thermal conductivity",
+    "eps_r_dc": "Static relative permittivity",
+    "resistivity": "Resistivity",
+}
+
+
+@register_type
+class MaterialReferences(TaggedModel):
+    """The sources of a material's property values, from `material_references()`.
+
+    `references` maps each cited property to its citation. `n` is the refractive
+    index (and so the permittivity), and the other keys are the property names
+    `get('<material>')` uses. `wavelength_range` is the range in nm the index
+    model is given for, None for an index given as a value. Printing it lists
+    each citation under the property's name, the index first.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    material: str
+    wavelength_range: Optional[tuple[float, float]] = None
+    references: dict[str, str]
+
+    def __str__(self) -> str:
+        known = [key for key in _PROPERTY_LABELS if key in self.references]
+        unknown = [key for key in self.references if key not in _PROPERTY_LABELS]
+        blocks = [f"References for {self.material}"]
+        for key in known + unknown:
+            heading = _PROPERTY_LABELS.get(key, key)
+            if key == "n" and self.wavelength_range is not None:
+                low, high = self.wavelength_range
+                heading += f" ({low:0.0f} nm to {high:0.0f} nm)"
+            body = "\n".join(f"    {line}" for line in self.references[key].strip().splitlines())
+            blocks.append(f"{heading}\n{body}")
+        blocks.append("Properties not listed take EMode's default values.")
+        return "\n\n".join(blocks)
+
 @register_type
 class Grid(TaggedModel):
     model_config = ConfigDict(arbitrary_types_allowed=True)
