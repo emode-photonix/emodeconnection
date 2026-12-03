@@ -296,8 +296,12 @@ DTensorType = Union[list[list[float]]]
 class MaterialProperties(TaggedModel):
     """A user-defined material.
 
-    `n`, `eps` or `mu` give its linear response and `d` (m/V) its chi(2). For the
-    pulsed nonlinear solver:
+    `n`, `eps` or `mu` give its linear response, `d` (m/V) its chi(2) and `r`
+    (m/V) its linear electro-optic (Pockels) tensor. `d` is a 3 by 6 array whose
+    rows are x, y, z and whose columns are the Voigt pairs xx, yy, zz, yz, xz, xy.
+    `r` is a 6 by 3 array whose rows are those Voigt pairs and whose columns are
+    the field x, y, z, so `r[3][0]` is r41. Both are given on the crystal axes.
+    For the pulsed nonlinear solver:
 
     - `n2`: the Kerr nonlinear index in m^2/W.
     - `raman`: the delayed Kerr response as `(fraction, lines)`, with `lines` a
@@ -314,6 +318,7 @@ class MaterialProperties(TaggedModel):
     eps: Optional[TensorType] = None
     mu: Optional[TensorType] = None
     d: Optional[DTensorType] = None
+    r: Optional[DTensorType] = None
     n2: Optional[float] = None
     raman: Optional[tuple[float, list[tuple[float, float, float]]]] = None
     tpa: Optional[float] = None
