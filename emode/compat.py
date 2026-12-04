@@ -45,6 +45,7 @@ TYPE_SINCE: dict[str, str] = {
     "KindEntry": "1.0.9",
     "Label": "1.0.9",
     "LegendEntry": "1.0.9",
+    "MaterialReferences": "1.0.9",
     "MaterialView": "1.0.9",
     "MenuState": "1.0.9",
     "ModeDict": "1.0.7",

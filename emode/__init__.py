@@ -1,6 +1,6 @@
 from .emode import EMode
 from .eph_utils import open_file, get, inspect
-from .types import MaterialSpec, MaterialProperties, Grid, Field, GridSet, FieldSet, WavelengthDict, Confinement, ModeDict
+from .types import MaterialSpec, MaterialProperties, MaterialReferences, Grid, Field, GridSet, FieldSet, WavelengthDict, Confinement, ModeDict
 from .geometry import Pose, Line, Arc, BSpline, Path, Curve, LayoutReport
 from .port import Bounds, Port, AngledFacetMap, JunctionOverride, make_angled_facet_port
 from .nonlinear import Chi2Process, SHGProcess, SFGProcess, DFGProcess, Source, Excitation, CircuitResponse
@@ -26,7 +26,7 @@ from platform import system
 
 __all__ = [
     "EMode", "open_file", "get", "inspect",
-    "MaterialSpec", "MaterialProperties",
+    "MaterialSpec", "MaterialProperties", "MaterialReferences",
     "Grid", "Field", "GridSet", "FieldSet", "WavelengthDict", "Confinement", "ModeDict",
     "Pose", "Line", "Arc", "BSpline", "Path", "Curve", "LayoutReport",
     "Bounds", "Port", "AngledFacetMap", "JunctionOverride", "make_angled_facet_port",
