@@ -7,12 +7,13 @@
 # them) before it uninstalls 1.1.25 (which deletes the paths its RECORD lists), so the
 # shim has to declare the same scripts for pip to write them again.
 #
-# Two orders, each in a clean venv:
+# Three cases, each in a clean venv:
 #   A. pip install -U "emodeconnection[mcp]", the upgrade a customer runs.
 #   B. pip install "emode[mcp]" next to 1.1.25 first, then pip install -U emodeconnection.
+#   C. case A with uv pip, which orders its uninstalls and installs differently from pip.
 #
 # Needs network access (1.1.25 and the dependencies come from PyPI) and uv, to build
-# the two wheels. Usage: sh tests/upgrade_from_1_1_25.sh [python], default python3.
+# the two wheels and for case C. Usage: sh tests/upgrade_from_1_1_25.sh [python], default python3.
 set -eu
 python=${1:-python3}
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -67,3 +68,10 @@ check "$work/a" 'upgrade emodeconnection'
 "$work/b/bin/python" -m pip install --quiet --disable-pip-version-check \
   -U "emodeconnection @ file://$shim_whl" "emode @ file://$emode_whl"
 check "$work/b" 'emode first, then upgrade emodeconnection'
+
+# C: case A with uv pip
+"$python" -m venv "$work/c"
+uv pip install --quiet --python "$work/c/bin/python" 'emodeconnection[mcp]==1.1.25'
+uv pip install --quiet --python "$work/c/bin/python" \
+  -U "emodeconnection[mcp] @ file://$shim_whl" "emode[mcp] @ file://$emode_whl"
+check "$work/c" 'upgrade emodeconnection with uv pip'
