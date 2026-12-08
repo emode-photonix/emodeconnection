@@ -29,6 +29,10 @@ jobs:
         # The same suite with every import spelled emodeconnection, through the shim.
         run: uv run --python 3.12 --group dev sh tests/run_under_old_name.sh
 
+      - name: Upgrade a real emodeconnection 1.1.25 install
+        # pip must leave emode-install and emode-mcp in place (emode-photonix/emode#2124).
+        run: sh tests/upgrade_from_1_1_25.sh "$(uv python find 3.12)"
+
       - name: Build both distributions
         run: |
           uv build --out-dir dist
