@@ -26,6 +26,13 @@ Source = "https://github.com/emode-photonix/emodeconnection"
 # The MCP server. emode-mcp comes from emode.
 mcp = ["emode[mcp]>=1.1.27"]
 
+# The same scripts as emode. emodeconnection 1.1.25 owned them, and upgrading it
+# pip installs emode, then uninstalls 1.1.25, which deletes them. The shim is
+# installed last, so it writes them again (emode-photonix/emode#2124).
+[project.scripts]
+emode-install = "emode.installer:main"
+emode-mcp = "emode.mcp:main"
+
 [build-system]
 requires = ["hatchling>=1.11.0"]
 build-backend = "hatchling.build"

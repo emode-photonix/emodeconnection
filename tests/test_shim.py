@@ -189,7 +189,7 @@ def test_the_client_has_no_emode_console_script():
         assert "emode" not in scripts, path
 
 
-def test_the_shim_distribution_depends_on_emode_and_has_no_scripts():
+def test_the_shim_distribution_depends_on_emode():
     project = tomllib.loads(
         (ROOT / "packaging" / "emodeconnection" / "pyproject.toml").read_text()
     )["project"]
@@ -197,10 +197,21 @@ def test_the_shim_distribution_depends_on_emode_and_has_no_scripts():
     assert any(
         dep.replace(" ", "").startswith("emode>=") for dep in project["dependencies"]
     )
-    assert "scripts" not in project
     assert project["optional-dependencies"]["mcp"][0].startswith("emode[mcp]")
     emode = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
     assert project["version"] == emode["version"]
+
+
+def test_the_shim_declares_the_same_console_scripts_as_emode():
+    # emodeconnection 1.1.25 owned emode-install and emode-mcp. Upgrading it, pip
+    # installs emode (which writes them), then uninstalls 1.1.25, whose RECORD lists
+    # the same paths, so pip deletes them. The shim, installed last, writes them
+    # again (emode-photonix/emode#2124). tests/upgrade_from_1_1_25.sh runs the upgrade.
+    shim = tomllib.loads(
+        (ROOT / "packaging" / "emodeconnection" / "pyproject.toml").read_text()
+    )["project"]
+    emode = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
+    assert shim.get("scripts") == emode["scripts"]
 
 
 def test_the_placeholder_distribution_is_gone():
