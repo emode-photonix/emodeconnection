@@ -38,7 +38,7 @@ check() {
     fi
   done
   "$venv/bin/emode-install" --help > /dev/null
-  "$venv/bin/emode-mcp" --schemas | grep -q emode_open
+  "$venv/bin/emode-mcp" --schemas | grep emode_open > /dev/null
   # emodeconnection is now the shim over emode, not 1.1.25's own package
   "$venv/bin/python" -W ignore -c "
 import emode, emodeconnection
