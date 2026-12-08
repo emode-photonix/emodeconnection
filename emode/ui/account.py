@@ -83,7 +83,7 @@ def device_signin_offered() -> bool:
 
 def is_login_required(error: BaseException) -> bool:
     """Whether `error` is EMode's answer to a call made before signing in."""
-    return isinstance(error, LicenseError) and getattr(error, "code", None) == "login_required"
+    return isinstance(error, LicenseError) and error.code == "login_required"
 
 
 # ------------------------------------------------------------------ the account panel

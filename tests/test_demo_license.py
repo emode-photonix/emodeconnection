@@ -131,3 +131,15 @@ def test_a_license_error_with_a_license_type_still_names_it() -> None:
     assert str(error) == (
         'LicenseError: current license: "EMode3D", error msg: "Over the seat limit."'
     )
+
+
+@pytest.mark.parametrize("code", ["login_required", "refused"])
+def test_a_license_error_code_crosses_the_wire(code: str) -> None:
+    error = _over_the_wire(LicenseError("Sign in first.", None, code=code))
+    assert error.code == code
+
+
+def test_a_license_error_from_an_older_server_has_no_code() -> None:
+    """An EMode before 1.0.9 sends no ``code``, and the field defaults to None."""
+    error = reconstruct({"__data_type__": "LicenseError", "msg": "No seat.", "license_type": None})
+    assert error.code is None

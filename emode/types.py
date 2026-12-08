@@ -829,7 +829,15 @@ class FileError(EModeError):
 
 @register_type
 class LicenseError(EModeError):
-    def __init__(self, msg: str, license_type: Any):
+    """A license or sign-in refusal.
+
+    ``code`` says which, when EMode sends one: ``'login_required'`` (sign in
+    first, the session stays open for the account page) or ``'refused'`` (the
+    license manager refused the checkout for another reason). An EMode before
+    1.0.9 sends none, and it is None.
+    """
+
+    def __init__(self, msg: str, license_type: Any, code: str | None = None):
         # Coerced here, so `self.license_type` is a LicenseType (or None) no
         # matter which side built this error -- the server passes a live
         # member, `reconstruct` passes the wire dict.
@@ -837,6 +845,7 @@ class LicenseError(EModeError):
         super().__init__(msg, license_type)
         self.msg = msg
         self.license_type = license_type
+        self.code = code
 
     def __str__(self):
         if self.license_type is None:

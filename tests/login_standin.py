@@ -76,9 +76,9 @@ REFUSALS = {
 
 
 def login_required() -> LicenseError:
-    error = LicenseError("EMode is not signed in. Run 'emode login' or 'python -m emode login'.", None)
-    error.code = "login_required"  # type: ignore[attr-defined]
-    return error
+    return LicenseError(
+        "EMode is not signed in. Run 'emode login' or 'python -m emode login'.", None, code="login_required"
+    )
 
 
 class FakeAccount:

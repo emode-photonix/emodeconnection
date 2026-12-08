@@ -524,9 +524,7 @@ def test_a_refused_seat_is_raised_at_once(fast_wait, monkeypatch):
     em, client = session()
 
     def refuse(request: Dict[str, Any]) -> Any:
-        error = LicenseError("No license is free.", None)
-        error.code = "refused"  # type: ignore[attr-defined]
-        raise error
+        raise LicenseError("No license is free.", None, code="refused")
 
     client.answers["EM_init"] = refuse
     monkeypatch.setattr(account.webbrowser, "open", lambda url: pytest.fail("no page for a refusal"))
