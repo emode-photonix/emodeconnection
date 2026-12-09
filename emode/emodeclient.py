@@ -177,7 +177,9 @@ class EModeClient:
             ide = "-Jupyter"
         elif any("PYCHARM" in name for name in os.environ):
             ide = "-PyCharm"
-        elif any("HOME" == name for name in os.environ):
+        elif "idlelib" in sys.modules:
+            # IDLE runs code in a subprocess that imports idlelib. HOME is no
+            # sign of it, since every Unix shell sets it (emode#2085).
             ide = "-IDLE"
         else:
             ide = "-cmd"
