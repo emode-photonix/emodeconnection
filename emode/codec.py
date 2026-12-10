@@ -91,33 +91,40 @@ def ndarray_hook(dct: dict[str, Any]) -> Any:
     return decode_ndarray(dct) if "__ndarray__" in dct else dct
 
 
-def encode_value(value: Any, ndarray: bool = True) -> Any:
+def ndarray_form(value: Any) -> bool:
+    """Whether `encode_value` sends `value` as `__ndarray__` to an EMode that reads it.
+
+    A numeric array and a complex scalar do. A string or object array goes as a
+    list, though the values inside an object array may be arrays themselves.
+    """
+    return (
+        isinstance(value, np.ndarray) and value.dtype.kind in NDARRAY_KINDS
+    ) or isinstance(value, (complex, np.complexfloating))
+
+
+def encode_value(value: Any, *, ndarray: bool) -> Any:
     """`value`, which JSON does not carry as it is, in the form the wire carries.
 
     The result may itself hold values for this function (a tuple's items, an
     object array's values), so a caller encodes it again, as `json.dumps` does
     with what its `default` returns. With `ndarray` False (an EMode older than
     1.0.8 reads requests only in that form), a numeric array goes as the list
-    of its squeezed values, and a complex value cannot go at all.
+    of its squeezed values, and a complex value cannot go at all. The caller
+    always says which, since it depends on the EMode at the other end.
 
     Raises `TypeError` naming the type of a value the wire cannot carry.
     """
-    if isinstance(value, np.ndarray):
-        if value.dtype.kind not in NDARRAY_KINDS:
-            return value.tolist()
-        if not carried(value.dtype):
-            raise TypeError(f"an array of {value.dtype} cannot cross the wire")
+    if ndarray_form(value):
+        array = np.asarray(value)
+        if not carried(array.dtype):
+            raise TypeError(f"a {type(value).__name__} of {array.dtype} cannot cross the wire")
         if ndarray:
-            return encode_ndarray(value)
-        if value.dtype.kind == "c":
-            raise TypeError("a complex array needs the __ndarray__ form")
-        return np.squeeze(value).tolist()
-    if isinstance(value, (complex, np.complexfloating)):
-        if not ndarray:
+            return encode_ndarray(array)
+        if array.dtype.kind == "c":
             raise TypeError("a complex value needs the __ndarray__ form")
-        if not carried(np.asarray(value).dtype):
-            raise TypeError(f"{type(value).__name__} cannot cross the wire")
-        return encode_ndarray(np.asarray(value))
+        return np.squeeze(array).tolist()
+    if isinstance(value, np.ndarray):
+        return value.tolist()
     if isinstance(value, np.generic) and value.dtype.kind in "biuU":
         return value.item()
     if isinstance(value, np.floating) and value.dtype.itemsize <= 8:

@@ -22,6 +22,7 @@ from typing import Any
 import numpy as np
 from pydantic import BaseModel
 
+from .codec import ndarray_form
 from .types import ArgumentError, non_default_fields
 
 # The first EMode that answers version(). One that does not is older.
@@ -127,7 +128,11 @@ def reads_ndarray(emode_version: str | None) -> bool:
 
 
 def array_arguments(arguments: dict[str, Any]) -> dict[str, bool]:
-    """The arguments that hold a NumPy array or a complex number, each True when one is complex."""
+    """The arguments the codec sends as `__ndarray__`, each True when one is complex.
+
+    A complex value has no list form, so an EMode that does not read `__ndarray__`
+    cannot take that argument at all.
+    """
     found = {}
     for argument, value in arguments.items():
         arrays = list(_arrays(value))
@@ -137,11 +142,12 @@ def array_arguments(arguments: dict[str, Any]) -> dict[str, bool]:
 
 
 def _arrays(value: Any) -> Iterator[np.ndarray]:
-    if isinstance(value, np.ndarray):
-        yield value
-    elif isinstance(value, (complex, np.complexfloating)):
-        # a complex scalar crosses as a 0-d array (`codec.encode_value`)
+    if ndarray_form(value):
         yield np.asarray(value)
+    elif isinstance(value, np.ndarray):
+        # a string or object array goes as a list, which may hold arrays
+        for item in value.flat:
+            yield from _arrays(item)
     elif isinstance(value, BaseModel):
         for _, field_value in non_default_fields(value):
             yield from _arrays(field_value)
