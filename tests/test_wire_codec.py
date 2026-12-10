@@ -122,6 +122,14 @@ def test_a_value_the_wire_cannot_carry_raises_and_is_never_sent_as_none(value: A
         json.dumps(serialize({"x": value}, ndarray=True))
 
 
+@pytest.mark.skipif(np.dtype(np.longdouble).itemsize <= 8, reason="long double is float64 here")
+def test_a_long_double_cannot_cross_since_the_other_side_may_not_have_it() -> None:
+    with pytest.raises(TypeError):
+        codec.encode_value(np.ones(2, dtype=np.longdouble))
+    with pytest.raises(TypeError):
+        codec.encode_value(np.longdouble(1))
+
+
 def test_a_value_json_carries_is_left_alone() -> None:
     for value in ["s", 1, 2.5, True, None]:
         assert _round_trip(value) == value
@@ -160,6 +168,7 @@ def test_a_zero_dimensional_array_decodes_as_its_scalar() -> None:
         (_encoded(b"", "nonsense", [0]), "dtype"),
         (_encoded(b"", "object", [0]), "dtype"),
         (_encoded(b"", "<U3", [0]), "dtype"),
+        (_encoded(b"", "float128", [0]), "dtype"),
         (_encoded(b"", "float64", [-1]), "shape"),
         (_encoded(b"", "float64", "3"), "shape"),
         (_encoded(b"", "float64", [1.5]), "shape"),
@@ -172,6 +181,7 @@ def test_a_zero_dimensional_array_decodes_as_its_scalar() -> None:
         "unknown-dtype",
         "object-dtype",
         "str-dtype",
+        "float128",
         "negative-shape",
         "shape-not-a-list",
         "shape-not-ints",

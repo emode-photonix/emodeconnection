@@ -30,6 +30,15 @@ import numpy as np
 NDARRAY_KINDS = "biufc"
 
 
+def carried(dtype: np.dtype) -> bool:
+    """Whether `__ndarray__` carries `dtype`: numeric, and no wider than float64 or complex128.
+
+    A long double (float128, complex256) exists on some platforms and not on others,
+    so the side that reads it may have no such dtype.
+    """
+    return dtype.kind in NDARRAY_KINDS and dtype.itemsize <= (16 if dtype.kind == "c" else 8)
+
+
 def encode_ndarray(array: np.ndarray) -> dict[str, Any]:
     """`array` as the `__ndarray__` encoding: base64 data with its dtype and shape."""
     # not `ascontiguousarray`, which makes a 0-d array 1-d
@@ -45,7 +54,7 @@ def decode_ndarray(encoded: dict[str, Any]) -> np.ndarray | np.generic:
     """The array an `__ndarray__` dict holds, as a writable copy.
 
     A 0-d array decodes to its scalar, which is how a complex number crosses.
-    Raises `EModeError` when the dtype is not numeric, the shape is not a list
+    Raises `EModeError` when the wire does not carry the dtype (`carried`), the shape is not a list
     of non-negative ints, or the data does not fill the shape exactly.
     """
     from .types import EModeError  # types imports this module
@@ -56,8 +65,10 @@ def decode_ndarray(encoded: dict[str, Any]) -> np.ndarray | np.generic:
         raise EModeError(
             f"an array could not be read: its dtype {encoded.get('dtype')!r} is not one EMode knows"
         ) from e
-    if dtype.kind not in NDARRAY_KINDS:
-        raise EModeError(f"an array could not be read: its dtype {encoded['dtype']!r} is not numeric")
+    if not carried(dtype):
+        raise EModeError(
+            f"an array could not be read: its dtype {encoded['dtype']!r} is not one the wire carries"
+        )
     shape = encoded.get("shape")
     if not isinstance(shape, list) or not all(type(n) is int and n >= 0 for n in shape):
         raise EModeError(f"an array could not be read: its shape {shape!r} is not a list of sizes")
@@ -88,6 +99,8 @@ def encode_value(value: Any, ndarray: bool = True) -> Any:
     if isinstance(value, np.ndarray):
         if value.dtype.kind not in NDARRAY_KINDS:
             return value.tolist()
+        if not carried(value.dtype):
+            raise TypeError(f"an array of {value.dtype} cannot cross the wire")
         if ndarray:
             return encode_ndarray(value)
         if value.dtype.kind == "c":
@@ -96,7 +109,7 @@ def encode_value(value: Any, ndarray: bool = True) -> Any:
     if isinstance(value, (complex, np.complexfloating)):
         if not ndarray:
             raise TypeError("a complex value needs the __ndarray__ form")
-        if isinstance(value, np.clongdouble) and np.dtype(np.clongdouble).itemsize > 16:
+        if not carried(np.asarray(value).dtype):
             raise TypeError(f"{type(value).__name__} cannot cross the wire")
         return encode_ndarray(np.asarray(value))
     if isinstance(value, np.generic) and value.dtype.kind in "biuU":
