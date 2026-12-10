@@ -1,0 +1,196 @@
+"""The shared wire codec: which values cross the wire, and how arrays are read.
+
+Both sides of the connection encode and decode values with `emode.codec`. Before
+it, a value the encoder did not recognize went out as None (a NumPy integer, a
+complex number, a set), and a malformed array raised a bare ValueError or
+TypeError instead of an `EModeError`.
+"""
+
+from __future__ import annotations
+
+import base64
+import json
+import os
+from decimal import Decimal
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pytest
+
+from emode import codec, compat
+from emode.emodeclient import obj_hook
+from emode.types import EModeError, serialize
+
+
+def _round_trip(value: Any, *, ndarray: bool = True) -> Any:
+    wire = json.dumps(serialize({"x": value}, ndarray=ndarray))
+    return json.loads(wire, object_hook=obj_hook)["x"]
+
+
+def _encoded(data: bytes, dtype: str, shape: Any) -> dict[str, Any]:
+    return {"__ndarray__": base64.b64encode(data).decode(), "dtype": dtype, "shape": shape}
+
+
+# Scalars
+
+
+@pytest.mark.parametrize(
+    "value, native",
+    [
+        (np.int8(-3), int),
+        (np.int32(7), int),
+        (np.int64(2**40), int),
+        (np.uint16(9), int),
+        (np.float16(0.5), float),
+        (np.float32(0.25), float),
+        (np.float64(0.1), float),
+        (np.bool_(True), bool),
+        (np.str_("TE"), str),
+    ],
+    ids=lambda v: type(v).__name__,
+)
+@pytest.mark.parametrize("ndarray", [True, False], ids=["ndarray-wire", "list-wire"])
+def test_a_numpy_scalar_crosses_as_its_python_value(value: Any, native: type, ndarray: bool) -> None:
+    back = _round_trip(value, ndarray=ndarray)
+    assert back == value
+    assert type(back) is native
+
+
+@pytest.mark.parametrize(
+    "value", [1.5 + 0.01j, np.complex64(1.5 + 0.25j), np.complex128(-2 - 3j)], ids=type
+)
+def test_a_complex_scalar_crosses_as_a_complex_value(value: Any) -> None:
+    back = _round_trip(value)
+    assert isinstance(back, complex)
+    assert back == value
+
+
+def test_a_complex_scalar_cannot_go_as_a_list() -> None:
+    with pytest.raises(TypeError, match="complex"):
+        serialize({"x": 1 + 1j}, ndarray=False)
+
+
+def test_a_complex_scalar_argument_needs_an_emode_that_reads_ndarray() -> None:
+    # An older EMode gets the list form, which has no complex value, so the call
+    # is refused before it is sent, as for a complex array.
+    assert compat.array_arguments({"neff": 1.5 + 0.1j, "n": np.int64(2)}) == {"neff": True}
+
+
+def test_a_complex_scalar_is_a_zero_dimensional_array_on_the_wire() -> None:
+    # A client older than this codec decodes it with frombuffer(...).reshape([]),
+    # a 0-d array that still behaves as the number.
+    wire = codec.encode_value(np.complex128(1 + 2j))
+    assert wire["shape"] == [] and wire["dtype"] == "complex128"
+    old = np.frombuffer(base64.b64decode(wire["__ndarray__"]), wire["dtype"]).reshape(wire["shape"])
+    assert old == 1 + 2j
+
+
+# Containers and other values
+
+
+def test_a_set_crosses_as_a_list() -> None:
+    assert sorted(_round_trip({3, 1, 2})) == [1, 2, 3]
+    assert _round_trip(frozenset({"a"})) == ["a"]
+
+
+def test_an_array_inside_a_tuple_and_a_set_is_encoded() -> None:
+    back = _round_trip((np.array([1.0, 2.0]), np.int64(4)))
+    np.testing.assert_array_equal(back[0], [1.0, 2.0])
+    assert back[1] == 4 and type(back[1]) is int
+
+
+def test_a_path_crosses_as_its_string() -> None:
+    assert _round_trip(Path("a") / "b.eph") == os.path.join("a", "b.eph")
+
+
+@pytest.mark.parametrize(
+    "array", [np.array(["TE", "TM"]), np.array(["a", 1], dtype=object)], ids=["str", "object"]
+)
+def test_an_array_of_strings_or_objects_crosses_as_a_list(array: np.ndarray) -> None:
+    assert _round_trip(array) == array.tolist()
+
+
+@pytest.mark.parametrize(
+    "value", [object(), np.datetime64("2026-01-01"), b"bytes", Decimal("1.5")],
+    ids=["object", "datetime64", "bytes", "Decimal"],
+)
+def test_a_value_the_wire_cannot_carry_raises_and_is_never_sent_as_none(value: Any) -> None:
+    with pytest.raises(TypeError, match=type(value).__name__):
+        codec.encode_value(value)
+    with pytest.raises(TypeError):
+        json.dumps(serialize({"x": value}, ndarray=True))
+
+
+def test_a_value_json_carries_is_left_alone() -> None:
+    for value in ["s", 1, 2.5, True, None]:
+        assert _round_trip(value) == value
+
+
+# Reading an array
+
+
+@pytest.mark.parametrize("dtype", ["float64", "complex128", "int32", "bool", "<f4", ">i8"])
+def test_a_decoded_array_is_a_writable_copy(dtype: str) -> None:
+    array = np.arange(6).astype(dtype).reshape(2, 3)
+    back = codec.decode_ndarray(codec.encode_ndarray(array))
+    assert back.dtype == array.dtype and back.shape == (2, 3)
+    np.testing.assert_array_equal(back, array)
+    back[0, 0] = 1  # a read-only frombuffer view raises here
+    assert back.flags["WRITEABLE"]
+
+
+def test_a_reply_array_is_writable() -> None:
+    back = _round_trip(np.arange(3.0))
+    back[0] = 5.0
+    assert back[0] == 5.0
+
+
+def test_a_zero_dimensional_array_decodes_as_its_scalar() -> None:
+    back = codec.decode_ndarray(codec.encode_ndarray(np.array(2.5)))
+    assert not isinstance(back, np.ndarray)
+    assert back == 2.5
+
+
+@pytest.mark.parametrize(
+    "encoded, match",
+    [
+        (_encoded(np.zeros(3).tobytes(), "float64", [4]), "shape"),
+        (_encoded(b"\0" * 7, "float64", [1]), "shape"),
+        (_encoded(b"", "nonsense", [0]), "dtype"),
+        (_encoded(b"", "object", [0]), "dtype"),
+        (_encoded(b"", "<U3", [0]), "dtype"),
+        (_encoded(b"", "float64", [-1]), "shape"),
+        (_encoded(b"", "float64", "3"), "shape"),
+        (_encoded(b"", "float64", [1.5]), "shape"),
+        ({"__ndarray__": "not base64!", "dtype": "float64", "shape": [1]}, "data"),
+        ({"__ndarray__": "", "shape": [0]}, "dtype"),
+    ],
+    ids=[
+        "short-for-shape",
+        "not-whole-elements",
+        "unknown-dtype",
+        "object-dtype",
+        "str-dtype",
+        "negative-shape",
+        "shape-not-a-list",
+        "shape-not-ints",
+        "bad-base64",
+        "no-dtype",
+    ],
+)
+def test_a_malformed_array_is_an_emode_error(encoded: dict[str, Any], match: str) -> None:
+    with pytest.raises(EModeError, match=match):
+        codec.decode_ndarray(encoded)
+
+
+def test_a_malformed_array_in_a_reply_is_an_emode_error() -> None:
+    wire = json.dumps({"x": _encoded(b"\0" * 7, "float64", [1])})
+    with pytest.raises(EModeError):
+        json.loads(wire, object_hook=obj_hook)
+
+
+def test_an_object_array_from_an_older_emode_is_still_read_as_none() -> None:
+    # An EMode before this codec encoded an object array's pointers, which mean
+    # nothing here. The client has always read that as None.
+    assert obj_hook({"__ndarray__": "AAAA", "dtype": "object", "shape": [1]}) is None
