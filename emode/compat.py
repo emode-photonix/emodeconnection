@@ -148,7 +148,7 @@ def _arrays(value: Any) -> Iterator[np.ndarray]:
     elif isinstance(value, dict):
         for item in value.values():
             yield from _arrays(item)
-    elif isinstance(value, (list, tuple, set, frozenset)):
+    elif isinstance(value, (list, tuple)):
         for item in value:
             yield from _arrays(item)
 

@@ -8,11 +8,12 @@ None, lists and dicts as they are. Beyond those:
 - a numeric array crosses as `__ndarray__`: base64 data with its dtype and shape
 - a complex scalar crosses as a 0-d `__ndarray__`, which decodes back to the number
   (a client older than this module reads it as a 0-d array)
-- a set or tuple crosses as a list, a path as its string, and a string or
+- a tuple crosses as a list, a path as its string, and a string or
   object array as the list of its values
 
-Anything else raises `TypeError` rather than being sent as None, and a
-malformed `__ndarray__` raises `EModeError`.
+Anything else raises `TypeError` rather than being sent as None, a set
+included: its order varies between processes, so the same value would not
+always serialize the same way. A malformed `__ndarray__` raises `EModeError`.
 """
 
 from __future__ import annotations
@@ -93,7 +94,7 @@ def ndarray_hook(dct: dict[str, Any]) -> Any:
 def encode_value(value: Any, ndarray: bool = True) -> Any:
     """`value`, which JSON does not carry as it is, in the form the wire carries.
 
-    The result may itself hold values for this function (a set's items, an
+    The result may itself hold values for this function (a tuple's items, an
     object array's values), so a caller encodes it again, as `json.dumps` does
     with what its `default` returns. With `ndarray` False (an EMode older than
     1.0.8 reads requests only in that form), a numeric array goes as the list
@@ -121,7 +122,11 @@ def encode_value(value: Any, ndarray: bool = True) -> Any:
         return value.item()
     if isinstance(value, np.floating) and value.dtype.itemsize <= 8:
         return float(value)
-    if isinstance(value, (set, frozenset, tuple)):
+    if isinstance(value, (set, frozenset)):
+        raise TypeError(
+            f"a {type(value).__name__} cannot cross the wire, since its order is not stable: send a list"
+        )
+    if isinstance(value, tuple):
         return list(value)
     if isinstance(value, os.PathLike):
         return os.fspath(value)

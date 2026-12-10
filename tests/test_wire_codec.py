@@ -2,7 +2,7 @@
 
 Both sides of the connection encode and decode values with `emode.codec`. Before
 it, a value the encoder did not recognize went out as None (a NumPy integer, a
-complex number, a set), and a malformed array raised a bare ValueError or
+complex number), and a malformed array raised a bare ValueError or
 TypeError instead of an `EModeError`.
 """
 
@@ -89,12 +89,17 @@ def test_a_complex_scalar_is_a_zero_dimensional_array_on_the_wire() -> None:
 # Containers and other values
 
 
-def test_a_set_crosses_as_a_list() -> None:
-    assert sorted(_round_trip({3, 1, 2})) == [1, 2, 3]
-    assert _round_trip(frozenset({"a"})) == ["a"]
+@pytest.mark.parametrize("value", [{3, 1, 2}, frozenset({"a"})], ids=["set", "frozenset"])
+def test_a_set_cannot_cross_since_its_order_is_not_stable(value: Any) -> None:
+    # A set's iteration order varies between processes, so the same value would
+    # serialize differently. A list says what order the caller meant.
+    with pytest.raises(TypeError, match="set"):
+        codec.encode_value(value)
+    with pytest.raises(TypeError, match="set"):
+        serialize({"x": value}, ndarray=True)
 
 
-def test_an_array_inside_a_tuple_and_a_set_is_encoded() -> None:
+def test_an_array_inside_a_tuple_is_encoded() -> None:
     back = _round_trip((np.array([1.0, 2.0]), np.int64(4)))
     np.testing.assert_array_equal(back[0], [1.0, 2.0])
     assert back[1] == 4 and type(back[1]) is int
