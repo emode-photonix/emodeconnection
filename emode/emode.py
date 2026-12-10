@@ -420,9 +420,9 @@ class EMode:
                 for argument, is_complex in arrays.items():
                     if is_complex:
                         raise ArgumentError(
-                            f"A complex array needs EMode {NDARRAY_REQUEST_SINCE} or newer, "
+                            f"A complex value needs EMode {NDARRAY_REQUEST_SINCE} or newer, "
                             "and this EMode is older. Update EMode, or send its real and "
-                            "imaginary parts as two real arrays.",
+                            "imaginary parts separately.",
                             function[3:] if function.startswith("EM_") else function,
                             argument,
                         )

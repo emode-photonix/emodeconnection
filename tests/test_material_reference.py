@@ -23,7 +23,7 @@ def test_the_reference_defaults_to_none() -> None:
 
 def test_the_spec_round_trips_over_the_wire() -> None:
     spec = MaterialSpec(material="LN_MgO", reference="Zelmon 1997", theta=0.1)
-    wire = json.loads(json.dumps(serialize({"m": spec})))["m"]
+    wire = json.loads(json.dumps(serialize({"m": spec}, ndarray=False)))["m"]
     assert wire["reference"] == "Zelmon 1997"
     assert reconstruct(wire) == spec
 

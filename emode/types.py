@@ -21,58 +21,37 @@ from pydantic import (
     model_serializer,
     model_validator,
 )
-import base64
-import os
 import importlib.metadata
 import math
 import numpy as np
 from pydantic.fields import FieldInfo
 
+from .codec import encode_value
+
 logger = getLogger(__name__)
 
 
-def encode_ndarray(array: np.ndarray) -> dict[str, Any]:
-    """`array` as the `__ndarray__` encoding: base64 data with its dtype and shape."""
-    contiguous = np.ascontiguousarray(array)
-    return {
-        "__ndarray__": base64.b64encode(contiguous.data).decode(),
-        "dtype": str(contiguous.dtype),
-        "shape": list(contiguous.shape),
-    }
-
-
-def serialize(data: Any, ndarray: bool = False):
-    """`data` ready for `json.dumps`.
+def serialize(data: Any, *, ndarray: bool) -> Any:
+    """`data` ready for `json.dumps`, in the forms `codec.encode_value` defines.
 
     With `ndarray` an array goes as its `__ndarray__` encoding, which keeps its
     dtype and shape, a complex array and a size-1 axis included. Without it an array
     goes as the list of its squeezed values, which an EMode older than 1.0.8 reads.
+    The caller always says which, since it depends on the EMode at the other end.
+    A value the wire cannot carry raises `TypeError`.
     """
     if isinstance(data, dict):
         for key, value in data.items():
-            data[key] = serialize(value, ndarray)
+            data[key] = serialize(value, ndarray=ndarray)
         return data
     elif isinstance(data, list):
-        return [serialize(item, ndarray) for item in data]
-    elif isinstance(data, np.floating):
-        return float(data)
-    elif isinstance(data, np.integer):
-        return int(data)
-    elif isinstance(data, np.bool_):
-        return bool(data)
-    elif isinstance(data, np.ndarray):
-        if ndarray and data.dtype.kind in "biufc":
-            return encode_ndarray(data)
-        return serialize(np.squeeze(data).tolist())
+        return [serialize(item, ndarray=ndarray) for item in data]
     elif isinstance(data, TaggedModel):
-        return serialize(wire_dump(data), ndarray)
-    elif isinstance(data, os.PathLike):
-        return os.fspath(data)
-    if type(data).__module__ == np.__name__:
-        # final catchall
-        data = np.squeeze(data).tolist()
-    else:
+        return serialize(wire_dump(data), ndarray=ndarray)
+    elif data is None or isinstance(data, (str, bool, int, float)) and not isinstance(data, np.generic):
         return data
+    return serialize(encode_value(data, ndarray=ndarray), ndarray=ndarray)
+
 
 def _is_default(value: Any, info: FieldInfo) -> bool:
     """Whether a field holds its default, compared without raising on arrays."""

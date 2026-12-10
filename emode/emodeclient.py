@@ -10,6 +10,7 @@ import platform
 from typing import Any, Optional, Union
 from logging import getLogger
 from .file_utils import Cache
+from .codec import decode_ndarray
 from .types import EModeError, client_version, reconstruct, serialize
 
 logger = getLogger(__name__)
@@ -19,13 +20,13 @@ logger = getLogger(__name__)
 PROTOCOL_VERSION = 1
 
 
-def obj_hook(dct: dict) -> Optional[Union[np.ndarray, dict]]:
+def obj_hook(dct: dict) -> Any:
     if "__ndarray__" in dct:
-        data = base64.b64decode(dct["__ndarray__"])
-        if dct["dtype"] == "object":
-            return None  # placeholder value
-        else:
-            return np.frombuffer(data, dct["dtype"]).reshape(dct["shape"])
+        if dct.get("dtype") == "object":
+            # An EMode before the shared codec encoded an object array's
+            # pointers, which mean nothing here.
+            return None
+        return decode_ndarray(dct)
     return dct
 
 
