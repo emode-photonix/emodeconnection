@@ -62,7 +62,7 @@ def test_a_numpy_scalar_crosses_as_its_python_value(value: Any, native: type, nd
 )
 def test_a_complex_scalar_crosses_as_a_complex_value(value: Any) -> None:
     back = _round_trip(value)
-    assert isinstance(back, complex)
+    assert isinstance(back, (complex, np.complexfloating))  # np.complex64 keeps its dtype
     assert back == value
 
 
