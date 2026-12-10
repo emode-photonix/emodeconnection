@@ -85,6 +85,11 @@ def decode_ndarray(encoded: dict[str, Any]) -> np.ndarray | np.generic:
     return array[()] if array.ndim == 0 else array
 
 
+def ndarray_hook(dct: dict[str, Any]) -> Any:
+    """`json.loads`'s `object_hook`: an `__ndarray__` dict becomes its array (`decode_ndarray`)."""
+    return decode_ndarray(dct) if "__ndarray__" in dct else dct
+
+
 def encode_value(value: Any, ndarray: bool = True) -> Any:
     """`value`, which JSON does not carry as it is, in the form the wire carries.
 

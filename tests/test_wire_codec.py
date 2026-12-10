@@ -194,6 +194,13 @@ def test_a_malformed_array_is_an_emode_error(encoded: dict[str, Any], match: str
         codec.decode_ndarray(encoded)
 
 
+def test_the_hook_decodes_an_array_and_leaves_any_other_dict_alone() -> None:
+    wire = json.dumps({"a": codec.encode_ndarray(np.arange(2.0)), "b": {"c": 1}})
+    back = json.loads(wire, object_hook=codec.ndarray_hook)
+    np.testing.assert_array_equal(back["a"], [0.0, 1.0])
+    assert back["b"] == {"c": 1}
+
+
 def test_a_malformed_array_in_a_reply_is_an_emode_error() -> None:
     wire = json.dumps({"x": _encoded(b"\0" * 7, "float64", [1])})
     with pytest.raises(EModeError):
