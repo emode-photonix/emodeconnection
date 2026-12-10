@@ -48,8 +48,8 @@ def test_an_array_round_trips_with_its_dtype_and_shape(array: np.ndarray) -> Non
     np.testing.assert_array_equal(back, array)
 
 
-def test_the_default_form_is_still_a_list_of_the_squeezed_array() -> None:
-    assert serialize({"x": np.arange(6.0).reshape(2, 3)})["x"] == [[0.0, 1.0, 2.0], [3.0, 4.0, 5.0]]
+def test_the_list_form_is_the_squeezed_array() -> None:
+    assert serialize({"x": np.arange(6.0).reshape(2, 3)}, ndarray=False)["x"] == [[0.0, 1.0, 2.0], [3.0, 4.0, 5.0]]
 
 
 def test_an_array_inside_a_list_and_a_dict_is_encoded() -> None:

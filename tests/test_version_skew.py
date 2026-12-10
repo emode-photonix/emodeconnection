@@ -97,7 +97,7 @@ def _tagged(value: Any) -> Iterator[tuple[str, set[str]]]:
 
 def _sent(obj: Any) -> Any:
     """What this client puts on the wire for `obj` as a call's argument."""
-    return json.loads(json.dumps(serialize({"function": "EM_x", "arg": obj})))["arg"]
+    return json.loads(json.dumps(serialize({"function": "EM_x", "arg": obj}, ndarray=False)))["arg"]
 
 
 # What this client sends
@@ -177,7 +177,7 @@ class _FakeClient:
         self.sent: list[dict] = []
 
     def send(self, data: dict) -> None:
-        self.sent.append(json.loads(json.dumps(serialize(data))))
+        self.sent.append(json.loads(json.dumps(serialize(data, ndarray=False))))
 
     def recv(self) -> Any:
         reply = self.replies.pop(0)

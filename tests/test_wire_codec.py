@@ -80,7 +80,7 @@ def test_a_complex_scalar_argument_needs_an_emode_that_reads_ndarray() -> None:
 def test_a_complex_scalar_is_a_zero_dimensional_array_on_the_wire() -> None:
     # A client older than this codec decodes it with frombuffer(...).reshape([]),
     # a 0-d array that still behaves as the number.
-    wire = codec.encode_value(np.complex128(1 + 2j))
+    wire = codec.encode_value(np.complex128(1 + 2j), ndarray=True)
     assert wire["shape"] == [] and wire["dtype"] == "complex128"
     old = np.frombuffer(base64.b64decode(wire["__ndarray__"]), wire["dtype"]).reshape(wire["shape"])
     assert old == 1 + 2j
@@ -94,7 +94,7 @@ def test_a_set_cannot_cross_since_its_order_is_not_stable(value: Any) -> None:
     # A set's iteration order varies between processes, so the same value would
     # serialize differently. A list says what order the caller meant.
     with pytest.raises(TypeError, match="set"):
-        codec.encode_value(value)
+        codec.encode_value(value, ndarray=True)
     with pytest.raises(TypeError, match="set"):
         serialize({"x": value}, ndarray=True)
 
@@ -122,7 +122,7 @@ def test_an_array_of_strings_or_objects_crosses_as_a_list(array: np.ndarray) -> 
 )
 def test_a_value_the_wire_cannot_carry_raises_and_is_never_sent_as_none(value: Any) -> None:
     with pytest.raises(TypeError, match=type(value).__name__):
-        codec.encode_value(value)
+        codec.encode_value(value, ndarray=True)
     with pytest.raises(TypeError):
         json.dumps(serialize({"x": value}, ndarray=True))
 
@@ -130,14 +130,93 @@ def test_a_value_the_wire_cannot_carry_raises_and_is_never_sent_as_none(value: A
 @pytest.mark.skipif(np.dtype(np.longdouble).itemsize <= 8, reason="long double is float64 here")
 def test_a_long_double_cannot_cross_since_the_other_side_may_not_have_it() -> None:
     with pytest.raises(TypeError):
-        codec.encode_value(np.ones(2, dtype=np.longdouble))
+        codec.encode_value(np.ones(2, dtype=np.longdouble), ndarray=True)
     with pytest.raises(TypeError):
-        codec.encode_value(np.longdouble(1))
+        codec.encode_value(np.longdouble(1), ndarray=True)
 
 
-def test_a_value_json_carries_is_left_alone() -> None:
-    for value in ["s", 1, 2.5, True, None]:
-        assert _round_trip(value) == value
+@pytest.mark.parametrize("value", ["s", 1, 2.5, True, None])
+def test_a_value_json_carries_is_left_alone(value: Any) -> None:
+    back = _round_trip(value)
+    assert back == value and type(back) is type(value)
+
+
+def test_the_wire_form_is_always_named() -> None:
+    # Which form an array takes depends on the EMode at the other end, so
+    # neither function picks one for the caller.
+    with pytest.raises(TypeError, match="ndarray"):
+        codec.encode_value(np.arange(2.0))  # type: ignore[call-arg]
+    with pytest.raises(TypeError, match="ndarray"):
+        serialize({"x": np.arange(2.0)})  # type: ignore[call-arg]
+
+
+def _object_array(*items: Any) -> np.ndarray:
+    array = np.empty(len(items), dtype=object)
+    array[:] = items
+    return array
+
+
+def _holds_ndarray(wire: Any) -> bool:
+    if isinstance(wire, dict):
+        return "__ndarray__" in wire or any(_holds_ndarray(v) for v in wire.values())
+    if isinstance(wire, list):
+        return any(_holds_ndarray(v) for v in wire)
+    return False
+
+
+@pytest.mark.parametrize(
+    "make",
+    [
+        lambda: np.arange(3.0),
+        lambda: np.arange(3, dtype=np.int32),
+        lambda: np.array([True]),
+        lambda: np.array([1 + 1j]),
+        lambda: 1 + 2j,
+        lambda: np.complex64(1),
+        lambda: np.array(["TE", "TM"]),
+        lambda: _object_array("a", 1),
+        lambda: _object_array(np.arange(2.0), "a"),
+        lambda: _object_array(np.array([1j]), "a"),
+        lambda: np.float64(1.0),
+        lambda: np.int64(2),
+        lambda: "s",
+        lambda: [np.arange(2.0)],
+        lambda: {"k": 1 + 1j},
+        lambda: (np.zeros(1), 3),
+    ],
+    ids=[
+        "float-array", "int-array", "bool-array", "complex-array", "complex",
+        "complex64", "str-array", "object-array", "object-array-of-arrays",
+        "object-array-of-complex", "float64", "int64", "str", "list-of-arrays",
+        "dict-of-complex", "tuple-of-arrays",
+    ],
+)
+def test_the_version_gate_agrees_with_the_codec(make: Any) -> None:
+    # The gate (compat.array_arguments) decides which arguments need an EMode that
+    # reads __ndarray__, and which cannot go at all without it. Both must match what
+    # the codec actually sends.
+    sends_ndarray = _holds_ndarray(serialize({"x": make()}, ndarray=True)["x"])
+    try:
+        serialize({"x": make()}, ndarray=False)
+        list_form_carries = True
+    except TypeError:
+        list_form_carries = False
+    gate = compat.array_arguments({"x": make()})
+    assert ("x" in gate) == sends_ndarray
+    assert gate.get("x", False) == (not list_form_carries)
+
+
+@pytest.mark.parametrize(
+    "array",
+    [np.arange(6.0).reshape(2, 3).T, np.asfortranarray(np.arange(6.0).reshape(2, 3))],
+    ids=["transposed", "fortran-order"],
+)
+def test_a_non_contiguous_array_round_trips(array: np.ndarray) -> None:
+    # A strided slice is covered in test_ndarray_arguments.py.
+    assert not array.flags["C_CONTIGUOUS"]
+    back = _round_trip(array)
+    assert back.shape == array.shape
+    np.testing.assert_array_equal(back, array)
 
 
 # Reading an array
