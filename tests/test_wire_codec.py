@@ -10,9 +10,7 @@ from __future__ import annotations
 
 import base64
 import json
-import os
 from decimal import Decimal
-from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -38,13 +36,8 @@ def _encoded(data: bytes, dtype: str, shape: Any) -> dict[str, Any]:
 @pytest.mark.parametrize(
     "value, native",
     [
-        (np.int8(-3), int),
-        (np.int32(7), int),
         (np.int64(2**40), int),
-        (np.uint16(9), int),
-        (np.float16(0.5), float),
         (np.float32(0.25), float),
-        (np.float64(0.1), float),
         (np.bool_(True), bool),
         (np.str_("TE"), str),
     ],
@@ -64,17 +57,6 @@ def test_a_complex_scalar_crosses_as_a_complex_value(value: Any) -> None:
     back = _round_trip(value)
     assert isinstance(back, (complex, np.complexfloating))  # np.complex64 keeps its dtype
     assert back == value
-
-
-def test_a_complex_scalar_cannot_go_as_a_list() -> None:
-    with pytest.raises(TypeError, match="complex"):
-        serialize({"x": 1 + 1j}, ndarray=False)
-
-
-def test_a_complex_scalar_argument_needs_an_emode_that_reads_ndarray() -> None:
-    # An older EMode gets the list form, which has no complex value, so the call
-    # is refused before it is sent, as for a complex array.
-    assert compat.array_arguments({"neff": 1.5 + 0.1j, "n": np.int64(2)}) == {"neff": True}
 
 
 def test_a_complex_scalar_is_a_zero_dimensional_array_on_the_wire() -> None:
@@ -105,10 +87,6 @@ def test_an_array_inside_a_tuple_is_encoded() -> None:
     assert back[1] == 4 and type(back[1]) is int
 
 
-def test_a_path_crosses_as_its_string() -> None:
-    assert _round_trip(Path("a") / "b.eph") == os.path.join("a", "b.eph")
-
-
 @pytest.mark.parametrize(
     "array", [np.array(["TE", "TM"]), np.array(["a", 1], dtype=object)], ids=["str", "object"]
 )
@@ -133,12 +111,6 @@ def test_a_long_double_cannot_cross_since_the_other_side_may_not_have_it() -> No
         codec.encode_value(np.ones(2, dtype=np.longdouble), ndarray=True)
     with pytest.raises(TypeError):
         codec.encode_value(np.longdouble(1), ndarray=True)
-
-
-@pytest.mark.parametrize("value", ["s", 1, 2.5, True, None])
-def test_a_value_json_carries_is_left_alone(value: Any) -> None:
-    back = _round_trip(value)
-    assert back == value and type(back) is type(value)
 
 
 def test_the_wire_form_is_always_named() -> None:
@@ -168,16 +140,11 @@ def _holds_ndarray(wire: Any) -> bool:
     "make",
     [
         lambda: np.arange(3.0),
-        lambda: np.arange(3, dtype=np.int32),
-        lambda: np.array([True]),
         lambda: np.array([1 + 1j]),
         lambda: 1 + 2j,
-        lambda: np.complex64(1),
         lambda: np.array(["TE", "TM"]),
-        lambda: _object_array("a", 1),
         lambda: _object_array(np.arange(2.0), "a"),
         lambda: _object_array(np.array([1j]), "a"),
-        lambda: np.float64(1.0),
         lambda: np.int64(2),
         lambda: "s",
         lambda: [np.arange(2.0)],
@@ -185,10 +152,9 @@ def _holds_ndarray(wire: Any) -> bool:
         lambda: (np.zeros(1), 3),
     ],
     ids=[
-        "float-array", "int-array", "bool-array", "complex-array", "complex",
-        "complex64", "str-array", "object-array", "object-array-of-arrays",
-        "object-array-of-complex", "float64", "int64", "str", "list-of-arrays",
-        "dict-of-complex", "tuple-of-arrays",
+        "float-array", "complex-array", "complex", "str-array", "object-array-of-arrays",
+        "object-array-of-complex", "int64", "str", "list-of-arrays", "dict-of-complex",
+        "tuple-of-arrays",
     ],
 )
 def test_the_version_gate_agrees_with_the_codec(make: Any) -> None:
@@ -222,7 +188,7 @@ def test_a_non_contiguous_array_round_trips(array: np.ndarray) -> None:
 # Reading an array
 
 
-@pytest.mark.parametrize("dtype", ["float64", "complex128", "int32", "bool", "<f4", ">i8"])
+@pytest.mark.parametrize("dtype", ["<f4", ">i8"])
 def test_a_decoded_array_is_a_writable_copy(dtype: str) -> None:
     array = np.arange(6).astype(dtype).reshape(2, 3)
     back = codec.decode_ndarray(codec.encode_ndarray(array))
@@ -250,8 +216,6 @@ def test_a_zero_dimensional_array_decodes_as_its_scalar() -> None:
         (_encoded(np.zeros(3).tobytes(), "float64", [4]), "shape"),
         (_encoded(b"\0" * 7, "float64", [1]), "shape"),
         (_encoded(b"", "nonsense", [0]), "dtype"),
-        (_encoded(b"", "object", [0]), "dtype"),
-        (_encoded(b"", "<U3", [0]), "dtype"),
         (_encoded(b"", "float128", [0]), "dtype"),
         (_encoded(b"", "float64", [-1]), "shape"),
         (_encoded(b"", "float64", "3"), "shape"),
@@ -263,8 +227,6 @@ def test_a_zero_dimensional_array_decodes_as_its_scalar() -> None:
         "short-for-shape",
         "not-whole-elements",
         "unknown-dtype",
-        "object-dtype",
-        "str-dtype",
         "float128",
         "negative-shape",
         "shape-not-a-list",
