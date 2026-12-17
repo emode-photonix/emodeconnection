@@ -5,7 +5,7 @@ description = "The old name of the emode package. Installs emode."
 readme = { file = "README.md", content-type = "text/markdown" }
 requires-python = ">=3.10"
 dependencies = [
-  "emode>=1.1.27",
+  "emode>=1.1.28",
 ]
 authors = [
   { name = "EMode, Inc.", email = "hello@emodephotonix.com" },
@@ -24,7 +24,7 @@ Source = "https://github.com/emode-photonix/emodeconnection"
 
 [project.optional-dependencies]
 # The MCP server. emode-mcp comes from emode.
-mcp = ["emode[mcp]>=1.1.27"]
+mcp = ["emode[mcp]>=1.1.28"]
 
 # The same scripts as emode. emodeconnection 1.1.25 owned them, and upgrading it
 # pip installs emode, then uninstalls 1.1.25, which deletes them. The shim is

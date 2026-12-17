@@ -203,6 +203,18 @@ def test_the_shim_distribution_depends_on_emode():
     assert project["version"] == emode["version"]
 
 
+def test_the_shim_requires_the_emode_of_its_own_release():
+    # Upgrading the shim is how an old client updates (EMode's `pip install -U
+    # emodeconnection`). pip upgrades a dependency only when its pin needs it, so
+    # the shim pins the emode it is released with, or an older emode stays.
+    shim = tomllib.loads(
+        (ROOT / "packaging" / "emodeconnection" / "pyproject.toml").read_text()
+    )["project"]
+    pin = f"emode>={shim['version']}"
+    assert pin in [dep.replace(" ", "") for dep in shim["dependencies"]]
+    assert shim["optional-dependencies"]["mcp"] == [f"emode[mcp]>={shim['version']}"]
+
+
 def test_the_shim_declares_the_same_console_scripts_as_emode():
     # emodeconnection 1.1.25 owned emode-install and emode-mcp. Upgrading it, pip
     # installs emode (which writes them), then uninstalls 1.1.25, whose RECORD lists
