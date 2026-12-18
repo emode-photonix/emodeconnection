@@ -946,7 +946,7 @@ def create_server(
         mime_type="text/markdown",
     )
     def skill() -> str:
-        return SKILL_PATH.read_text()
+        return SKILL_PATH.read_text(encoding="utf-8")
 
     @server.resource(
         "emode://docs/{+page}",

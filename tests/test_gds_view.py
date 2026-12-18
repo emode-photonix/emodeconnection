@@ -196,7 +196,7 @@ def test_the_rows_of_the_layer_panel_name_each_layer_and_its_style():
 
 def test_a_klayout_layer_properties_file_sets_names_colors_hatches_and_visibility(tmp_path):
     path = tmp_path / "pdk.lyp"
-    path.write_text(LYP)
+    path.write_text(LYP, encoding="utf-8")
     styles = read_lyp(path)
     assert set(styles) == {"1/0", "2/0", "2/5"}  # the wildcard entry names no layer
     assert styles["1/0"] == {"name": "WG", "color": "#ff8000", "hatch": "/", "visible": True, "opacity": 0.5}
@@ -306,4 +306,4 @@ def test_a_headless_save_draws_the_layers(monkeypatch, tmp_path):
     em, _ = _gds_session()
     image = em.plot(view="gds", layers={"1/0": {"hatch": "/"}}, file_name="layers", file_type="svg")
     assert image.file.endswith("layers.svg")
-    assert "<svg" in (tmp_path / "EM_figures" / "layers.svg").read_text()
+    assert "<svg" in (tmp_path / "EM_figures" / "layers.svg").read_text(encoding="utf-8")

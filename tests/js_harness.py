@@ -114,7 +114,7 @@ def run_app(test_js: str) -> Any:
     source = (
         DOM
         + "\n"
-        + APP_JS.read_text()
+        + APP_JS.read_text(encoding="utf-8")
         + "\n;JSON.stringify((function () {\n"
         + test_js
         + "\n})());"

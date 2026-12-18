@@ -114,7 +114,7 @@ def wait_for_port(cache: Cache, timeout: float = 60) -> int:
     deadline = time.perf_counter() + timeout
     while time.perf_counter() < deadline:
         try:
-            with open(cache.port_path, "r") as f:
+            with open(cache.port_path, "r", encoding="utf-8") as f:
                 port = int(f.read())
         except (FileNotFoundError, PermissionError, ValueError):
             time.sleep(0.05)

@@ -162,7 +162,7 @@ def test_a_profile_that_is_gone_is_said_and_the_view_shown_as_it_was(em):
 def test_the_tab_shows_the_notice():
     from pathlib import Path
 
-    js = (Path(__file__).resolve().parents[1] / "emode" / "ui" / "static" / "app.js").read_text()
+    js = (Path(__file__).resolve().parents[1] / "emode" / "ui" / "static" / "app.js").read_text(encoding="utf-8")
     start = js.index("async function show(")
     body = js[start : js.index("\n}\n", start)]
     assert "reply.notice" in body

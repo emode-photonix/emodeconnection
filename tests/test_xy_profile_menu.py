@@ -172,7 +172,7 @@ def test_no_profile_choice_names_a_slice_position():
     # the static form of the rule, for the platforms without osascript
     from pathlib import Path
 
-    js = (Path(__file__).resolve().parents[1] / "emode" / "ui" / "static" / "app.js").read_text()
+    js = (Path(__file__).resolve().parents[1] / "emode" / "ui" / "static" / "app.js").read_text(encoding="utf-8")
     start = js.index('select("Profile"')
     handler = js[start : js.index("box.append(", start)]
     # the server clears the position a profile choice leaves stale (test_stale_selections.py)

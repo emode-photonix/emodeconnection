@@ -295,6 +295,6 @@ def test_a_figure_control_on_all_modes_redraws_without_asking_emode(server):
 def test_the_tab_sends_its_width_and_opens_a_clicked_panels_mode():
     from emode.ui.server import STATIC
 
-    app = (STATIC / "app.js").read_text()
+    app = (STATIC / "app.js").read_text(encoding="utf-8")
     assert "width: width" in app
     assert 'meta.startsWith("mode:")' in app and "renderNow({ mode: meta.slice(" in app  # at once, auto render or not (#183)

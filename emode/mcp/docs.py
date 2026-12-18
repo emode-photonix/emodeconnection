@@ -47,7 +47,7 @@ def read_page(
         for suffix in _SUFFIXES:
             candidate = Path(directory) / f"{page}{suffix}"
             if candidate.is_file():
-                return candidate.read_text()
+                return candidate.read_text(encoding="utf-8")
     url = f"{DOCS_URL}{page}.html"
     try:
         html = (fetch or default_fetch)(url)

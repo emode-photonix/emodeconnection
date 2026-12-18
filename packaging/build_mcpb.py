@@ -26,12 +26,12 @@ MCPB = Path(__file__).resolve().parent / "mcpb"
 
 
 def _requirements() -> list[str]:
-    project = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     return [*project["dependencies"], *project["optional-dependencies"]["mcp"]]
 
 
 def _version() -> str:
-    return tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
+    return tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
 
 
 def build(output: Path | str, install_dependencies: bool = True) -> Path:
@@ -41,11 +41,11 @@ def build(output: Path | str, install_dependencies: bool = True) -> Path:
         stage = Path(tmp)
         lib = stage / "server" / "lib"
         lib.mkdir(parents=True)
-        manifest = json.loads((MCPB / "manifest.json").read_text())
+        manifest = json.loads((MCPB / "manifest.json").read_text(encoding="utf-8"))
         manifest["version"] = _version()
-        (stage / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+        (stage / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
         (stage / "server" / "main.py").write_text(
-            (MCPB / "server" / "main.py").read_text()
+            (MCPB / "server" / "main.py").read_text(encoding="utf-8"), encoding="utf-8"
         )
         if install_dependencies:
             subprocess.run(

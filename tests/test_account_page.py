@@ -86,7 +86,7 @@ def get(server: UIServer, path: str, **kw: Any):
 
 @pytest.fixture(scope="module")
 def html() -> str:
-    return (UI / "pages" / "app.html").read_text()
+    return (UI / "pages" / "app.html").read_text(encoding="utf-8")
 
 
 def _ids(html: str) -> set:
@@ -707,7 +707,7 @@ def test_the_error_reporting_note_is_short_and_the_same_in_python_and_the_page()
     """Eric, 2026-11-15: the explanation under Send error reports was too verbose."""
     from emode.ui.account import SETTINGS_EXPLANATION
 
-    js = (Path(__file__).parent.parent / "emode/ui/static/app.js").read_text()
+    js = (Path(__file__).parent.parent / "emode/ui/static/app.js").read_text(encoding="utf-8")
     m = re.search(r'setText\("error-reporting-explanation",\s*"([^"]*)"\)', js)
     assert m, "the page sets its note as one string"
     assert m.group(1) == SETTINGS_EXPLANATION

@@ -615,7 +615,7 @@ def test_the_app_draws_a_sweeps_menus():
 
     from emode import ui
 
-    app = (Path(ui.__file__).parent / "static" / "app.js").read_text()
+    app = (Path(ui.__file__).parent / "static" / "app.js").read_text(encoding="utf-8")
     assert 'kind === "sweep"' in app and "buildSweepControls" in app
 
 

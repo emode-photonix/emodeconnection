@@ -143,7 +143,7 @@ return {min: range.min, max: range.max, changes: changes};
 
 
 def test_the_script_draws_a_range_input_and_posts_on_change_only():
-    js = APP_JS.read_text()
+    js = APP_JS.read_text(encoding="utf-8")
     start = js.find("function zSlider(")
     assert start >= 0, "no zSlider() in app.js"
     body = js[start : js.index("\n}\n", start)]

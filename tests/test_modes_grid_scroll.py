@@ -30,7 +30,7 @@ def _rule(css: str, selector: str) -> str:
 
 
 def test_the_figure_keeps_its_height_in_the_phones_column_stage():
-    css = CSS.read_text()
+    css = CSS.read_text(encoding="utf-8")
     phone = css[css.index("@media (max-width: 800px)") :]
     rule = _rule(phone, "#figure")
     assert re.search(r"flex:\s*0 0 auto", rule) or re.search(

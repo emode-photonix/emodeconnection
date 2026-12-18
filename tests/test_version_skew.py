@@ -58,9 +58,9 @@ from emode.types import (
 )
 
 FIXTURES = Path(__file__).parent / "fixtures" / "wire"
-WIRE_TYPES = json.loads((FIXTURES / "wire_types.json").read_text())
-CLIENT_PAYLOADS = json.loads((FIXTURES / "client_payloads.json").read_text())
-SERVER_REPLIES = json.loads((FIXTURES / "server_replies.json").read_text())
+WIRE_TYPES = json.loads((FIXTURES / "wire_types.json").read_text(encoding="utf-8"))
+CLIENT_PAYLOADS = json.loads((FIXTURES / "client_payloads.json").read_text(encoding="utf-8"))
+SERVER_REPLIES = json.loads((FIXTURES / "server_replies.json").read_text(encoding="utf-8"))
 
 # Arguments that leave every newer option at its default, by the wire types
 # they use. Each should reach an older EMode as fields it knows.

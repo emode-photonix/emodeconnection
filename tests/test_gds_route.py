@@ -123,4 +123,4 @@ def test_a_saved_file_draws_the_panels_layers(server, tmp_path, monkeypatch):
     request(server, "POST", "/api/views/g1/layers", body={"layers": {"1/0": {"hatch": "x"}}})
     reply = _json(request(server, "POST", "/api/views/g1/save", body={"file_name": "g", "file_type": "svg"}))
     assert reply["path"].endswith("g.svg")
-    assert "<svg" in (tmp_path / "EM_figures" / "g.svg").read_text()
+    assert "<svg" in (tmp_path / "EM_figures" / "g.svg").read_text(encoding="utf-8")

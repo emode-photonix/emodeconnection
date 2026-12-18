@@ -53,11 +53,11 @@ class Cache:
         return self.cache / f"emode_output_{self.port_file_label}.txt"
 
     def write_port_file(self, port):
-        with open(self.port_path, "w") as f:
+        with open(self.port_path, "w", encoding="utf-8") as f:
             f.write(str(port))
 
     def read_port_file(self, port):
-        with open(self.port_path, "r") as f:
+        with open(self.port_path, "r", encoding="utf-8") as f:
             return f.read()
 
     def cleanup(self, tries=20):

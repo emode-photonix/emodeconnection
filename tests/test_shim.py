@@ -172,7 +172,7 @@ def test_a_pickle_written_under_the_new_name_round_trips():
 
 
 def test_emode_install_and_emode_mcp_come_from_the_emode_distribution():
-    project = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     assert project["name"] == "emode"
     assert project["scripts"] == {
         "emode-install": "emode.installer:main",
@@ -186,20 +186,20 @@ def test_the_client_has_no_emode_console_script():
         ROOT / "pyproject.toml",
         ROOT / "packaging" / "emodeconnection" / "pyproject.toml",
     ):
-        scripts = tomllib.loads(path.read_text())["project"].get("scripts", {})
+        scripts = tomllib.loads(path.read_text(encoding="utf-8"))["project"].get("scripts", {})
         assert "emode" not in scripts, path
 
 
 def test_the_shim_distribution_depends_on_emode():
     project = tomllib.loads(
-        (ROOT / "packaging" / "emodeconnection" / "pyproject.toml").read_text()
+        (ROOT / "packaging" / "emodeconnection" / "pyproject.toml").read_text(encoding="utf-8")
     )["project"]
     assert project["name"] == "emodeconnection"
     assert any(
         dep.replace(" ", "").startswith("emode>=") for dep in project["dependencies"]
     )
     assert project["optional-dependencies"]["mcp"][0].startswith("emode[mcp]")
-    emode = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
+    emode = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     assert project["version"] == emode["version"]
 
 
@@ -209,9 +209,9 @@ def test_the_shim_declares_the_same_console_scripts_as_emode():
     # the same paths, so pip deletes them. The shim, installed last, writes them
     # again (emode-photonix/emode#2124). tests/upgrade_from_1_1_25.sh runs the upgrade.
     shim = tomllib.loads(
-        (ROOT / "packaging" / "emodeconnection" / "pyproject.toml").read_text()
+        (ROOT / "packaging" / "emodeconnection" / "pyproject.toml").read_text(encoding="utf-8")
     )["project"]
-    emode = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
+    emode = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     assert shim.get("scripts") == emode["scripts"]
 
 
@@ -240,7 +240,7 @@ def test_the_mcp_server_lists_its_tools_from_either_name():
 
 
 def test_the_extension_entry_point_runs_the_emode_package():
-    text = (ROOT / "packaging" / "mcpb" / "server" / "main.py").read_text()
+    text = (ROOT / "packaging" / "mcpb" / "server" / "main.py").read_text(encoding="utf-8")
     assert "from emode.mcp import main" in text
 
 

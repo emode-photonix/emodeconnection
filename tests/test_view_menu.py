@@ -162,7 +162,7 @@ def test_no_marker_without_one() -> None:
 
 
 def test_the_app_builds_the_view_menu_and_the_z_position() -> None:
-    js = APP_JS.read_text()
+    js = APP_JS.read_text(encoding="utf-8")
     assert "m.views" in js
     assert "/open" in js
     assert "m.position" in js and "z_position" in js

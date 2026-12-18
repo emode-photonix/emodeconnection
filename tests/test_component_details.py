@@ -167,7 +167,7 @@ def test_a_plot_view_has_no_components():
 
 
 def test_the_page_carries_the_panel_as_a_labeled_dialog_with_a_close_button():
-    html = (UI / "pages" / "app.html").read_text()
+    html = (UI / "pages" / "app.html").read_text(encoding="utf-8")
     panel = re.search(r"<aside\b[^>]*id=\"details\"[^>]*>", html)
     assert panel, "no details panel"
     assert 'role="dialog"' in panel.group(0)
@@ -177,7 +177,7 @@ def test_the_page_carries_the_panel_as_a_labeled_dialog_with_a_close_button():
     assert (
         close and 'type="button"' in close.group(0) and "aria-label=" in close.group(0)
     )
-    css = (UI / "static" / "emode.css").read_text()
+    css = (UI / "static" / "emode.css").read_text(encoding="utf-8")
     narrow = css[css.index("@media (max-width: 800px)") :]
     assert "#details" in narrow
 
@@ -241,7 +241,7 @@ return {open: open, title: title, body: body, closed: panel.hidden};
 
 
 def test_the_script_opens_the_details_from_a_click_on_the_figure():
-    js = (UI / "static" / "app.js").read_text()
+    js = (UI / "static" / "app.js").read_text(encoding="utf-8")
     assert "plotly_click" in js
     assert '"component:"' in js
     assert '/details"' in js or "/details'" in js or '"/details"' in js

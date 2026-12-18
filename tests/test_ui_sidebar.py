@@ -17,17 +17,17 @@ UI = Path(__file__).resolve().parent.parent / "emode" / "ui"
 
 @pytest.fixture(scope="module")
 def html() -> str:
-    return (UI / "pages" / "app.html").read_text()
+    return (UI / "pages" / "app.html").read_text(encoding="utf-8")
 
 
 @pytest.fixture(scope="module")
 def css() -> str:
-    return (UI / "static" / "emode.css").read_text()
+    return (UI / "static" / "emode.css").read_text(encoding="utf-8")
 
 
 @pytest.fixture(scope="module")
 def js() -> str:
-    return (UI / "static" / "app.js").read_text()
+    return (UI / "static" / "app.js").read_text(encoding="utf-8")
 
 
 def test_the_page_carries_a_toggle_button_for_the_list(html):

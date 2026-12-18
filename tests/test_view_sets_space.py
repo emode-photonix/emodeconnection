@@ -19,7 +19,7 @@ APP_JS = Path(__file__).resolve().parents[1] / "emode" / "ui" / "static" / "app.
 
 
 def test_the_settings_list_has_no_physical_space():
-    js = APP_JS.read_text()
+    js = APP_JS.read_text(encoding="utf-8")
     settings = js[
         js.index("const SETTINGS = [") : js.index("];", js.index("const SETTINGS = ["))
     ]
@@ -63,6 +63,6 @@ def test_an_explicit_view_wins_over_physical_space(em, browser):  # noqa: F811
 
 
 def test_the_session_page_names_the_simulation_name():
-    js = APP_JS.read_text()
+    js = APP_JS.read_text(encoding="utf-8")
     assert '["Simulation name", (e) => e.simulation_name]' in js
     assert '["Simulation", ' not in js

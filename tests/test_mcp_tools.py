@@ -626,7 +626,7 @@ def _tools() -> list[Any]:
 CLIENT_METHODS = {
     line.strip()
     for line in (Path(__file__).parent / "fixtures" / "client_methods.txt")
-    .read_text()
+    .read_text(encoding="utf-8")
     .splitlines()
     if line.strip()
 }
@@ -828,7 +828,7 @@ def test_the_optimize_tool_says_how_to_bound_and_parameterize_a_list() -> None:
     assert "one [min, max] pair per entry" in schema
     assert "domain_lengths" in tool.description
     assert "mask with several openings" in tool.description
-    skill = (Path(__file__).parents[1] / "emode" / "mcp" / "SKILL.md").read_text()
+    skill = (Path(__file__).parents[1] / "emode" / "mcp" / "SKILL.md").read_text(encoding="utf-8")
     assert "one\n  `[min, max]` pair per entry" in skill
     assert "mask with several openings" in skill
 

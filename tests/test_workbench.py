@@ -538,7 +538,7 @@ def test_browse_opens_the_tab_on_the_workbench_with_no_emode_call(em, desktop):
 def test_the_tabs_default_route_is_the_bench():
     from pathlib import Path
 
-    js = (Path(ui.__file__).parent / "static" / "app.js").read_text()
+    js = (Path(ui.__file__).parent / "static" / "app.js").read_text(encoding="utf-8")
     assert 'return m ? m[1] : "bench"' in js or 'routeId() || "bench"' in js
 
 

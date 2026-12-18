@@ -185,7 +185,7 @@ return drawn[0].width;
 def test_no_rule_lets_the_figure_outgrow_its_container():
     css = (
         Path(__file__).resolve().parents[1] / "emode" / "ui" / "static" / "emode.css"
-    ).read_text()
+    ).read_text(encoding="utf-8")
     stage = re.search(r"#stage\s*\{([^}]*)\}", css).group(1)
     assert "align-items: flex-start" not in stage
     figure = re.search(r"#figure\s*\{([^}]*)\}", css).group(1)

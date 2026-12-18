@@ -153,7 +153,7 @@ def test_the_labels_posted_with_a_save_are_in_the_file(pages):
         "font_size": 9,
     }
     path = Path(_json(request(pages, "POST", "/api/views/x2/save", body=body))["path"])
-    text = path.read_text()
+    text = path.read_text(encoding="utf-8")
     for label in ("Splitter transmission", "In", "Out"):
         assert label in text
     # the save's labels are for that file: the view keeps its own

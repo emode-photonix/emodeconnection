@@ -134,7 +134,7 @@ needs_brand_files = pytest.mark.skipif(not BRAND_DIR.is_dir(), reason="the brand
 
 def _brand_assignment(file_name: str, name: str):
     """The literal `name` assigned in a brand file, read without importing (and so registering) it."""
-    tree = ast.parse((BRAND_DIR / file_name).read_text())
+    tree = ast.parse((BRAND_DIR / file_name).read_text(encoding="utf-8"))
     namespace: dict = {}
     for node in tree.body:
         if isinstance(node, ast.Assign):
@@ -207,7 +207,7 @@ def test_the_generated_brand_module_is_current_with_the_brand_files():
     spec = importlib.util.spec_from_file_location("sync_brand_colors", root / "scripts/sync_brand_colors.py")
     sync = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(sync)
-    assert (root / "emode/_brand.py").read_text() == sync.render(BRAND_DIR), "rerun scripts/sync_brand_colors.py"
+    assert (root / "emode/_brand.py").read_text(encoding="utf-8") == sync.render(BRAND_DIR), "rerun scripts/sync_brand_colors.py"
 
 
 def test_the_palette_is_loaded_from_the_generated_brand_module():

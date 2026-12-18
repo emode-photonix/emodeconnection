@@ -92,7 +92,7 @@ def test_the_slice_menu_filters_the_schematic_in_the_source():
     # the static form, for the platforms without osascript
     js = (
         Path(__file__).resolve().parents[1] / "emode" / "ui" / "static" / "app.js"
-    ).read_text()
+    ).read_text(encoding="utf-8")
     start = js.index('select("Slice"')
     # the planes the Slice menu is built from leave the schematic out
     assert 'p !== "schematic"' in js[start - 600 : start]

@@ -86,11 +86,11 @@ def test_the_skill_is_served_as_a_resource() -> None:
 
     listed, text = with_client(go)
     assert "emode://skill" in listed
-    assert text == SKILL.read_text()
+    assert text == SKILL.read_text(encoding="utf-8")
 
 
 def test_the_skill_says_how_to_use_emode_well() -> None:
-    text = SKILL.read_text()
+    text = SKILL.read_text(encoding="utf-8")
     assert text.startswith("---\nname: emode\n")
     assert "description:" in text.split("---")[1]
     for phrase in ("converge", "interpolated", "passiv"):
@@ -100,7 +100,7 @@ def test_the_skill_says_how_to_use_emode_well() -> None:
 
 def test_a_docs_page_comes_from_the_installed_docs(tmp_path: Path) -> None:
     (tmp_path / "emodeguide").mkdir()
-    (tmp_path / "emodeguide" / "setup.md").write_text("# Setup\n\nInstall it.\n")
+    (tmp_path / "emodeguide" / "setup.md").write_text("# Setup\n\nWavelength in µm.\n", encoding="utf-8")
 
     async def go(client: Client) -> str:
         return (
@@ -111,7 +111,7 @@ def test_a_docs_page_comes_from_the_installed_docs(tmp_path: Path) -> None:
 
     assert (
         with_client(go, docs_dir=tmp_path, docs_fetch=_no_network)
-        == "# Setup\n\nInstall it.\n"
+        == "# Setup\n\nWavelength in µm.\n"
     )
 
 
@@ -145,7 +145,7 @@ def test_a_page_not_installed_is_fetched_from_the_docs_site_as_markdown(
 
 def test_docs_pages_cannot_leave_the_docs_directory(tmp_path: Path) -> None:
     secret = tmp_path.parent / "secret.md"
-    secret.write_text("secret")
+    secret.write_text("secret", encoding="utf-8")
 
     async def go(client: Client) -> Any:
         return await client.read_resource("emode://docs/..%2Fsecret")
@@ -194,17 +194,17 @@ def _load(path: Path) -> Any:
 
 def test_the_claude_code_plugin_manifest_runs_emode_mcp() -> None:
     plugin = ROOT / "packaging" / "claude-plugin"
-    manifest = json.loads((plugin / ".claude-plugin" / "plugin.json").read_text())
+    manifest = json.loads((plugin / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
     assert manifest["name"] == "emode"
     assert manifest["description"]
-    servers = json.loads((plugin / ".mcp.json").read_text())["mcpServers"]
+    servers = json.loads((plugin / ".mcp.json").read_text(encoding="utf-8"))["mcpServers"]
     assert "emode-mcp" in json.dumps(servers["emode"])
     assert "emode[mcp]" in json.dumps(servers["emode"])
-    assert (plugin / "skills" / "emode" / "SKILL.md").read_text() == SKILL.read_text()
+    assert (plugin / "skills" / "emode" / "SKILL.md").read_text(encoding="utf-8") == SKILL.read_text(encoding="utf-8")
 
 
 def test_the_desktop_extension_manifest_is_complete() -> None:
-    manifest = json.loads((ROOT / "packaging" / "mcpb" / "manifest.json").read_text())
+    manifest = json.loads((ROOT / "packaging" / "mcpb" / "manifest.json").read_text(encoding="utf-8"))
     for key in (
         "manifest_version",
         "name",
@@ -225,7 +225,7 @@ def test_building_the_extension_stamps_the_package_version(tmp_path: Path) -> No
     out = build.build(tmp_path / "emode.mcpb", install_dependencies=False)
     version = next(
         line.split('"')[1]
-        for line in (ROOT / "pyproject.toml").read_text().splitlines()
+        for line in (ROOT / "pyproject.toml").read_text(encoding="utf-8").splitlines()
         if line.startswith("version")
     )
     with zipfile.ZipFile(out) as bundle:
