@@ -10,6 +10,7 @@ import sys
 import platform
 from typing import Any, Optional, Union
 from logging import getLogger
+from subprocess import Popen
 from .file_utils import Cache
 from .codec import decode_ndarray
 from .types import EModeError, client_version, reconstruct, serialize
@@ -101,7 +102,9 @@ def collect_environment() -> dict[str, Any]:
     }
 
 
-def wait_for_port(cache: Cache, timeout: float = 60) -> int:
+def wait_for_port(
+    cache: Cache, timeout: float = 60, *, process: Optional[Popen[bytes]] = None
+) -> int:
     """Wait for the solver to publish its port, then remove the port file.
 
     The file is removed only after a port has been read from it. Removing it
@@ -113,10 +116,14 @@ def wait_for_port(cache: Cache, timeout: float = 60) -> int:
     """
     deadline = time.perf_counter() + timeout
     while time.perf_counter() < deadline:
+        # Read once after observing an exit: the port may have appeared since the last attempt.
+        code = process.poll() if process is not None else None
         try:
             with open(cache.port_path, "r") as f:
                 port = int(f.read())
         except (FileNotFoundError, PermissionError, ValueError):
+            if code is not None:
+                raise ConnectionError(f"EMode exited with code {code} before publishing its port.") from None
             time.sleep(0.05)
             continue
         cache.port_path.unlink(missing_ok=True)
@@ -125,7 +132,9 @@ def wait_for_port(cache: Cache, timeout: float = 60) -> int:
 
 
 class EModeClient:
-    def __init__(self, cache: Cache, host: str = "127.0.0.1"):
+    def __init__(
+        self, cache: Cache, host: str = "127.0.0.1", *, process: Optional[Popen[bytes]] = None
+    ):
         self.cache = cache
         self.host = host
         # Whether arrays go as `__ndarray__` (an EMode of 1.0.8 or newer reads it).
@@ -134,7 +143,7 @@ class EModeClient:
         self.sock.settimeout(60)
 
         try:
-            self.port = wait_for_port(cache)
+            self.port = wait_for_port(cache, process=process)
         except ConnectionError:
             self.sock.close()
             raise

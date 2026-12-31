@@ -242,7 +242,7 @@ class EMode:
         if ipython and not quiet:
             # The solver's output reaches the cell through this process.
             self.setup_print_thread()
-        self._client = EModeClient(self._cache)
+        self._client = EModeClient(self._cache, process=self._proc)
         atexit.register(self.close_atexit)
         signal.signal(signal.SIGINT, self._signal_handler)
         signal.signal(signal.SIGTERM, self._signal_handler)
